@@ -11,7 +11,6 @@ import (
 
 var jwtSecret []byte
 
-// InitAuth инициализирует секретный ключ для JWT
 func InitAuth() {
 	jwtSecret = []byte(os.Getenv("JWT_SECRET"))
 	if len(jwtSecret) < 32 {
