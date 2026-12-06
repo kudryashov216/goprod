@@ -9,6 +9,7 @@ import (
 )
 
 func main() {
+
 	// Загрузка переменных окружения из .env файла
 	if err := godotenv.Load(); err != nil {
 		log.Println("Warning: .env file not found")
@@ -40,12 +41,16 @@ func main() {
 	log.Printf("❤️  Health: GET http://localhost:%s/health", port)
 
 	log.Fatal(http.ListenAndServe(":"+port, nil))
+
 }
 
 // getEnv получает значение переменной окружения или возвращает значение по умолчанию
 func getEnv(key, defaultValue string) string {
+
 	if value := os.Getenv(key); value != "" {
 		return value
 	}
+
 	return defaultValue
+
 }
