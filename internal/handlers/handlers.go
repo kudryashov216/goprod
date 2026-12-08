@@ -74,32 +74,59 @@ func RegisterHandler(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: Реализуйте регистрацию пользователя
-	//
-	// Пошаговый план:
-	// 1. Распарсите JSON из тела запроса в структуру RegisterRequest
-	// 2. Проведите валидацию данных (email, username, password)
-	// 3. Проверьте, что пользователь с таким email не существует
-	// 4. Захешируйте пароль с помощью функции HashPassword()
-	// 5. Создайте пользователя в БД с помощью CreateUser()
-	// 6. Сгенерируйте JWT токен с помощью GenerateToken()
-	// 7. Верните ответ с токеном и данными пользователя
-	//
-	// Подсказки:
-	// - Используйте json.NewDecoder(r.Body).Decode() для парсинга JSON
-	// - Проверьте что все обязательные поля заполнены
-	// - При ошибках возвращайте соответствующие HTTP статусы
-	// - 400 для невалидных данных, 409 для дубликатов, 500 для внутренних ошибок
-	// - Не забудьте установить Content-Type: application/json для ответа
-
 }
 
 // LoginHandler обрабатывает вход пользователя
-func LoginHandler(w http.ResponseWriter, r *http.Request) {
+func LoginHandler(rw http.ResponseWriter, r *http.Request) {
+
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		responser.SendErrorResponse(rw, statustemplate.MethodNotAllowed405())
 		return
 	}
+
+	login := models.LoginRequest{}
+
+	err := data.ParseJSONRequest(r, &login)
+
+	if err != nil {
+		log.Printf("%s\n", err.Error())
+		responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+		return
+	}
+
+	err = data.ValidateLoginRequest(&login)
+
+	if err != nil {
+		log.Printf("%s\n", err.Error())
+		responser.SendErrorResponse(rw, statustemplate.CreatedNewStatus(401, "Invalid email or password"))
+		return
+	}
+
+	user, err := dbase.GetUserByEmail(login.Email)
+
+	if err != nil {
+		log.Printf("%s\n", err.Error())
+		responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+		return
+	}
+
+	if !auth.CheckPassword(login.Password, user.PasswordHash) {
+		log.Printf("Invalid email or password\n")
+		responser.SendErrorResponse(rw, statustemplate.CreatedNewStatus(401, "Invalid email or password"))
+		return
+	}
+
+	token, err := auth.GenerateToken(user)
+
+	if err != nil {
+		log.Printf("%s\n", err.Error())
+		responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+		return
+	}
+
+	resp := models.NewAuthResponse(&token, user)
+
+	responser.SendJSONResponse(rw, &resp, statustemplate.OK200())
 
 	// TODO: Реализуйте авторизацию пользователя
 	//
@@ -117,7 +144,6 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	// - Используйте HTTP статус 401 для неверных учетных данных
 	// - Не возвращайте password_hash в ответе
 
-	http.Error(w, "Login not implemented", http.StatusNotImplemented)
 }
 
 // ProfileHandler возвращает профиль текущего пользователя

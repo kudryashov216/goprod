@@ -100,12 +100,38 @@ func CreateUser(reqUser *models.RegisterRequest) (*models.User, error) {
 // GetUserByEmail находит пользователя по email
 func GetUserByEmail(email string) (*models.User, error) {
 
-	var user models.User
+	var (
+		id                 int
+		username, password string
+		createdAt          time.Time
+	)
 
 	db := GetDB()
 
-	row := db.QueryRow("SELECT * FROM users WHERE email = $1", email)
-	err := row.Scan(&user)
+	row := db.QueryRow(
+		`SELECT * 
+		FROM 
+			users 
+		WHERE 
+			email = $1`,
+		email,
+	)
+
+	err := row.Scan(
+		&id,
+		&username,
+		&email,
+		&password,
+		&createdAt,
+	)
+
+	user := models.User{
+		ID:           id,
+		Email:        email,
+		PasswordHash: password,
+		Username:     username,
+		CreatedAt:    createdAt,
+	}
 
 	return &user, err
 
