@@ -125,32 +125,15 @@ func LoginHandler(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := models.NewAuthResponse(&token, user)
-
 	responser.SendJSONResponse(rw, &resp, statustemplate.OK200())
-
-	// TODO: Реализуйте авторизацию пользователя
-	//
-	// Пошаговый план:
-	// 1. Распарсите JSON из тела запроса в структуру LoginRequest
-	// 2. Проведите базовую валидацию (email и password не пустые)
-	// 3. Найдите пользователя по email с помощью GetUserByEmail()
-	// 4. Проверьте пароль с помощью CheckPassword()
-	// 5. Сгенерируйте JWT токен с помощью GenerateToken()
-	// 6. Верните ответ с токеном и данными пользователя
-	//
-	// Важные моменты безопасности:
-	// - При неверном email или пароле возвращайте одинаковое сообщение
-	//   "Invalid email or password" чтобы не раскрывать существование email
-	// - Используйте HTTP статус 401 для неверных учетных данных
-	// - Не возвращайте password_hash в ответе
 
 }
 
 // ProfileHandler возвращает профиль текущего пользователя
-func ProfileHandler(w http.ResponseWriter, r *http.Request) {
+func ProfileHandler(rw http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		responser.SendErrorResponse(rw, statustemplate.MethodNotAllowed405())
 		return
 	}
 
@@ -167,7 +150,7 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// - Если пользователь не найден - верните 404
 	// - Не включайте password_hash в ответ
 
-	http.Error(w, "Profile not implemented", http.StatusNotImplemented)
+	http.Error(rw, "Profile not implemented", http.StatusNotImplemented)
 }
 
 // HealthHandler проверяет состояние сервиса

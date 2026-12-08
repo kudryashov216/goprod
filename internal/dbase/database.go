@@ -128,8 +128,8 @@ func GetUserByEmail(email string) (*models.User, error) {
 	user := models.User{
 		ID:           id,
 		Email:        email,
-		PasswordHash: password,
 		Username:     username,
+		PasswordHash: password,
 		CreatedAt:    createdAt,
 	}
 

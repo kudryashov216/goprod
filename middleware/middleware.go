@@ -1,7 +1,16 @@
 package middleware
 
 import (
+	"context"
+	"fmt"
 	"net/http"
+	"secure-service/internal/handlers/responser"
+	"secure-service/internal/models"
+	"secure-service/internal/othermethods"
+	"secure-service/statustemplate"
+	"strings"
+
+	"github.com/golang-jwt/jwt/v5"
 	// TODO: Добавьте необходимые импорты:
 	// "context"
 	// "strings"
@@ -11,6 +20,35 @@ import (
 func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) {
+
+		authHeader := r.Header.Get("Authorization")
+
+		if !strings.HasPrefix(authHeader, "Bearer") {
+			responser.SendErrorResponse(w, statustemplate.CreatedNewStatus(http.StatusUnauthorized, "Unauthorized"))
+			return
+		}
+
+		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
+
+		token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
+
+			if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+				return nil, fmt.Errorf("unexpected signing method")
+			}
+
+			return []byte(othermethods.GetEnv("JWT_SECRET", "")), nil
+
+		})
+
+		if err != nil || !token.Valid {
+			responser.SendErrorResponse(w, statustemplate.CreatedNewStatus(http.StatusUnauthorized, "Unauthorized"))
+			return
+		}
+
+		fmt.Println(token.Claims.(models.Claims).ID)
+
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), "userID", token.Claims.(models.Claims).ID)))
+
 		// TODO: Реализуйте проверку JWT токена
 		//
 		// Что нужно сделать:
@@ -30,9 +68,6 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		// - strings.TrimPrefix(authHeader, "Bearer ")
 		// - context.WithValue(r.Context(), "userID", claims.UserID)
 		// - next.ServeHTTP(w, r.WithContext(ctx))
-
-		// Временная заглушка - УДАЛИТЕ после реализации!
-		http.Error(w, "Middleware not implemented", http.StatusNotImplemented)
 
 	}
 
