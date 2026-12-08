@@ -1,33 +1,35 @@
-package main
+package dbase
 
 import (
 	"database/sql"
 	"fmt"
+	"secure-service/internal/models"
+	"secure-service/internal/othermethods"
 
 	_ "github.com/lib/pq"
 )
 
 // Глобальная переменная для подключения к БД
-var db *sql.DB
+var DB *sql.DB
 
 // InitDB инициализирует подключение к базе данных
 func InitDB() error {
 
 	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		getEnv("DB_HOST", "localhost"),
-		getEnv("DB_PORT", "5432"),
-		getEnv("DB_USER", "postgres"),
-		getEnv("DB_PASSWORD", "postgres"),
-		getEnv("DB_NAME", "secure_service"),
+		othermethods.GetEnv("DB_HOST", "localhost"),
+		othermethods.GetEnv("DB_PORT", "5432"),
+		othermethods.GetEnv("DB_USER", "postgres"),
+		othermethods.GetEnv("DB_PASSWORD", "postgres"),
+		othermethods.GetEnv("DB_NAME", "secure_service"),
 	)
 
 	var err error
-	db, err = sql.Open("postgres", connStr)
+	DB, err = sql.Open("postgres", connStr)
 	if err != nil {
 		return fmt.Errorf("failed to open database: %v", err)
 	}
 
-	if err := db.Ping(); err != nil {
+	if err := DB.Ping(); err != nil {
 		return fmt.Errorf("failed to ping database: %v", err)
 	}
 
@@ -36,13 +38,13 @@ func InitDB() error {
 
 // CloseDB закрывает соединение с базой данных
 func CloseDB() {
-	if db != nil {
-		db.Close()
+	if DB != nil {
+		DB.Close()
 	}
 }
 
 // CreateUser создает нового пользователя в базе данных
-func CreateUser(email, username, passwordHash string) (*User, error) {
+func CreateUser(email, username, passwordHash string) (*models.User, error) {
 	// TODO: Реализуйте создание пользователя
 	// КРИТИЧЕСКИ ВАЖНО: Используйте параметризованный запрос для защиты от SQL-инъекций!
 	//
@@ -60,7 +62,7 @@ func CreateUser(email, username, passwordHash string) (*User, error) {
 }
 
 // GetUserByEmail находит пользователя по email
-func GetUserByEmail(email string) (*User, error) {
+func GetUserByEmail(email string) (*models.User, error) {
 	// TODO: Реализуйте поиск пользователя по email
 	// КРИТИЧЕСКИ ВАЖНО: Используйте параметризованный запрос!
 	//
@@ -77,7 +79,7 @@ func GetUserByEmail(email string) (*User, error) {
 }
 
 // GetUserByID находит пользователя по ID
-func GetUserByID(userID int) (*User, error) {
+func GetUserByID(userID int) (*models.User, error) {
 	// TODO: Реализуйте поиск пользователя по ID
 	// КРИТИЧЕСКИ ВАЖНО: Используйте параметризованный запрос!
 	//
@@ -109,5 +111,5 @@ func UserExistsByEmail(email string) (bool, error) {
 
 // GetDB возвращает подключение к базе данных (для тестирования)
 func GetDB() *sql.DB {
-	return db
+	return DB
 }

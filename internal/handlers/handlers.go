@@ -1,10 +1,12 @@
-package main
+package handlers
 
 import (
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
+	"secure-service/internal/dbase"
+	"secure-service/internal/models"
 )
 
 // RegisterHandler обрабатывает регистрацию нового пользователя
@@ -88,8 +90,8 @@ func ProfileHandler(w http.ResponseWriter, r *http.Request) {
 // HealthHandler проверяет состояние сервиса
 func HealthHandler(w http.ResponseWriter, r *http.Request) {
 	// Проверяем подключение к БД
-	if db != nil {
-		if err := db.Ping(); err != nil {
+	if dbase.DB != nil {
+		if err := dbase.DB.Ping(); err != nil {
 			http.Error(w, "Database connection failed", http.StatusServiceUnavailable)
 			return
 		}
@@ -136,7 +138,7 @@ func parseJSONRequest(r *http.Request, v interface{}) error {
 }
 
 // validateRegisterRequest валидирует данные регистрации
-func validateRegisterRequest(req *RegisterRequest) error {
+func validateRegisterRequest(req *models.RegisterRequest) error {
 	if req.Email == "" {
 		return fmt.Errorf("email is required")
 	}
@@ -156,7 +158,7 @@ func validateRegisterRequest(req *RegisterRequest) error {
 }
 
 // validateLoginRequest валидирует данные входа
-func validateLoginRequest(req *LoginRequest) error {
+func validateLoginRequest(req *models.LoginRequest) error {
 	if req.Email == "" {
 		return fmt.Errorf("email is required")
 	}

@@ -1,4 +1,4 @@
-package main
+package middleware
 
 import (
 	"net/http"
@@ -9,6 +9,7 @@ import (
 
 // AuthMiddleware проверяет JWT токен и устанавливает контекст пользователя
 func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
+
 	return func(w http.ResponseWriter, r *http.Request) {
 		// TODO: Реализуйте проверку JWT токена
 		//
@@ -32,7 +33,9 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 
 		// Временная заглушка - УДАЛИТЕ после реализации!
 		http.Error(w, "Middleware not implemented", http.StatusNotImplemented)
+
 	}
+
 }
 
 // GetUserIDFromContext извлекает ID пользователя из контекста

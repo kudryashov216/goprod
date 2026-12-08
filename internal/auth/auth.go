@@ -1,8 +1,9 @@
-package main
+package auth
 
 import (
 	"fmt"
 	"os"
+	"secure-service/internal/models"
 	// TODO: Добавьте необходимые импорты:
 	// "time"
 	// "github.com/golang-jwt/jwt/v5"
@@ -12,10 +13,13 @@ import (
 var jwtSecret []byte
 
 func InitAuth() {
+
 	jwtSecret = []byte(os.Getenv("JWT_SECRET"))
+
 	if len(jwtSecret) < 32 {
 		panic("JWT_SECRET must be at least 32 characters long")
 	}
+
 }
 
 // HashPassword хеширует пароль с использованием bcrypt
@@ -48,7 +52,7 @@ func CheckPassword(password, hash string) bool {
 }
 
 // GenerateToken создает JWT токен для пользователя
-func GenerateToken(user User) (string, error) {
+func GenerateToken(user *models.User) (string, error) {
 	// TODO: Реализуйте генерацию JWT токена
 	//
 	// Что нужно сделать:
@@ -66,7 +70,7 @@ func GenerateToken(user User) (string, error) {
 }
 
 // ValidateToken проверяет и парсит JWT токен
-func ValidateToken(tokenString string) (*Claims, error) {
+func ValidateToken(tokenString string) (*models.Claims, error) {
 	// TODO: Реализуйте валидацию JWT токена
 	//
 	// Что нужно сделать:

@@ -1,48 +1,48 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
-	"os"
+	"secure-service/fileenvironments"
+	"secure-service/internal/auth"
+	"secure-service/internal/dbase"
+	"secure-service/internal/handlers"
+	"secure-service/internal/othermethods"
+	"secure-service/middleware"
 
 	"github.com/joho/godotenv"
 )
 
 func main() {
 
-	if err := godotenv.Load(); err != nil {
+	if err := godotenv.Load(fileenvironments.GetPathToFileENV()); err != nil {
 		log.Println("Warning: .env file not found")
 	}
 
-	InitAuth()
+	auth.InitAuth()
 
-	if err := InitDB(); err != nil {
+	if err := dbase.InitDB(); err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
-	defer CloseDB()
+	defer dbase.CloseDB()
 
-	http.HandleFunc("/register", RegisterHandler)
-	http.HandleFunc("/login", LoginHandler)
-	http.HandleFunc("/profile", AuthMiddleware(ProfileHandler))
-	http.HandleFunc("/health", HealthHandler)
+	mux := http.NewServeMux()
 
-	port := getEnv("SERVER_PORT", "8080")
+	mux.HandleFunc("POST /register", handlers.RegisterHandler)
+	mux.HandleFunc("POST /login", handlers.LoginHandler)
+	mux.HandleFunc("GET /profile", middleware.AuthMiddleware(handlers.ProfileHandler))
+	mux.HandleFunc("GET /health", handlers.HealthHandler)
+
+	port := othermethods.GetEnv("SERVER_PORT", "8080")
+
 	log.Printf("🚀 Server starting on port %s", port)
 	log.Printf("📝 Register: POST http://localhost:%s/register", port)
 	log.Printf("🔐 Login: POST http://localhost:%s/login", port)
 	log.Printf("👤 Profile: GET http://localhost:%s/profile (requires token)", port)
 	log.Printf("❤️  Health: GET http://localhost:%s/health", port)
 
-	log.Fatal(http.ListenAndServe(":"+port, nil))
-
-}
-
-func getEnv(key, defaultValue string) string {
-
-	if value := os.Getenv(key); value != "" {
-		return value
-	}
-
-	return defaultValue
+	host := fmt.Sprintf(":%s", port)
+	log.Fatal(http.ListenAndServe(host, mux))
 
 }
