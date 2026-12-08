@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"secure-service/fileenvironments"
 	"secure-service/internal/auth"
 	"secure-service/internal/dbase"
 	"secure-service/internal/handlers"
@@ -16,7 +15,7 @@ import (
 
 func main() {
 
-	if err := godotenv.Load(fileenvironments.GetPathToFileENV()); err != nil {
+	if err := godotenv.Load(); err != nil {
 		log.Println("Warning: .env file not found")
 	}
 
@@ -27,12 +26,10 @@ func main() {
 	}
 	defer dbase.CloseDB()
 
-	mux := http.NewServeMux()
-
-	mux.HandleFunc("POST /register", handlers.RegisterHandler)
-	mux.HandleFunc("POST /login", handlers.LoginHandler)
-	mux.HandleFunc("GET /profile", middleware.AuthMiddleware(handlers.ProfileHandler))
-	mux.HandleFunc("GET /health", handlers.HealthHandler)
+	http.HandleFunc("/register", handlers.RegisterHandler)
+	http.HandleFunc("/login", handlers.LoginHandler)
+	http.HandleFunc("/profile", middleware.AuthMiddleware(handlers.ProfileHandler))
+	http.HandleFunc("/health", handlers.HealthHandler)
 
 	port := othermethods.GetEnv("SERVER_PORT", "8080")
 
@@ -43,6 +40,6 @@ func main() {
 	log.Printf("❤️  Health: GET http://localhost:%s/health", port)
 
 	host := fmt.Sprintf(":%s", port)
-	log.Fatal(http.ListenAndServe(host, mux))
+	log.Fatal(http.ListenAndServe(host, nil))
 
 }

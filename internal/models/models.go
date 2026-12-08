@@ -30,8 +30,8 @@ type LoginRequest struct {
 
 // AuthResponse структура ответа с токеном
 type AuthResponse struct {
-	Token string `json:"token"`
-	User  User   `json:"user"`
+	JWTToken string `json:"token"`
+	User     User   `json:"user"`
 }
 
 // Claims структура для JWT токена

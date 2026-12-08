@@ -1,3 +1,5 @@
+CREATE SCHEMA IF NOT EXISTS public;
+
 -- Создание таблицы пользователей
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,

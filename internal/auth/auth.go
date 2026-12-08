@@ -2,12 +2,16 @@ package auth
 
 import (
 	"fmt"
+	"net/mail"
 	"os"
 	"secure-service/internal/models"
+	"strings"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
 	// TODO: Добавьте необходимые импорты:
 	// "time"
-	// "github.com/golang-jwt/jwt/v5"
-	// "golang.org/x/crypto/bcrypt"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 var jwtSecret []byte
@@ -24,17 +28,11 @@ func InitAuth() {
 
 // HashPassword хеширует пароль с использованием bcrypt
 func HashPassword(password string) (string, error) {
-	// TODO: Реализуйте хеширование пароля
-	//
-	// Что нужно сделать:
-	// 1. Импортируйте "golang.org/x/crypto/bcrypt"
-	// 2. Используйте bcrypt.GenerateFromPassword()
-	// 3. Передайте []byte(password) и bcrypt.DefaultCost
-	// 4. Обработайте ошибку и верните результат как string
-	//
-	// Документация: https://pkg.go.dev/golang.org/x/crypto/bcrypt#GenerateFromPassword
 
-	return "", fmt.Errorf("not implemented - реализуйте хеширование пароля с bcrypt")
+	resultBytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+
+	return string(resultBytes), err
+
 }
 
 // CheckPassword проверяет пароль против хеша
@@ -53,20 +51,21 @@ func CheckPassword(password, hash string) bool {
 
 // GenerateToken создает JWT токен для пользователя
 func GenerateToken(user *models.User) (string, error) {
-	// TODO: Реализуйте генерацию JWT токена
-	//
-	// Что нужно сделать:
-	// 1. Импортируйте "time" и "github.com/golang-jwt/jwt/v5"
-	// 2. Создайте Claims структуру с данными пользователя
-	//    - Заполните UserID, Email, Username
-	//    - Установите ExpiresAt на 24 часа вперед: jwt.NewNumericDate(time.Now().Add(24 * time.Hour))
-	//    - Установите IssuedAt на текущее время: jwt.NewNumericDate(time.Now())
-	// 3. Создайте токен с помощью jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	// 4. Подпишите токен с помощью token.SignedString(jwtSecret)
-	//
-	// Документация: https://pkg.go.dev/github.com/golang-jwt/jwt/v5
 
-	return "", fmt.Errorf("not implemented - реализуйте генерацию JWT токена")
+	claims := models.Claims{
+		UserID:   user.ID,
+		Email:    user.Email,
+		Username: user.Username,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+		},
+	}
+
+	newToken := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	return newToken.SignedString(jwtSecret)
+
 }
 
 // ValidateToken проверяет и парсит JWT токен
@@ -87,8 +86,9 @@ func ValidateToken(tokenString string) (*models.Claims, error) {
 }
 
 // ValidatePassword проверяет требования к паролю
-func ValidatePassword(password string) error {
-	if len(password) < 8 {
+func ValidatePassword(password string, lengthPassword int) error {
+
+	if len(password) < lengthPassword {
 		return fmt.Errorf("password must be at least 8 characters long")
 	}
 
@@ -101,14 +101,30 @@ func ValidatePassword(password string) error {
 	return nil
 }
 
-// ValidateEmail проверяет формат email (базовая проверка)
-func ValidateEmail(email string) error {
+func ValidateEmail(email string) bool {
+
 	if email == "" {
-		return fmt.Errorf("email is required")
+		return false
 	}
 
-	// TODO: Добавьте более строгую валидацию email если необходимо
-	// Можно использовать regexp.MatchString() для проверки формата
+	p, err := mail.ParseAddress(email)
 
-	return nil
+	if err != nil {
+		return false
+	}
+
+	addr := p.Address
+
+	if strings.IndexByte(addr, ' ') >= 0 {
+		return false
+	}
+
+	host := strings.SplitN(addr, "@", 2)[1]
+
+	if !strings.Contains(host, ".") {
+		return false
+	}
+
+	return true
+
 }

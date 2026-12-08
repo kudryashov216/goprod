@@ -1,19 +1,76 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
+	"secure-service/internal/auth"
+	"secure-service/internal/data"
 	"secure-service/internal/dbase"
+	"secure-service/internal/handlers/responser"
 	"secure-service/internal/models"
+	"secure-service/statustemplate"
 )
 
-// RegisterHandler обрабатывает регистрацию нового пользователя
-func RegisterHandler(w http.ResponseWriter, r *http.Request) {
+func RegisterHandler(rw http.ResponseWriter, r *http.Request) {
+
+	var (
+		bodyRegistReq models.RegisterRequest
+	)
 
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		status := statustemplate.MethodNotAllowed405()
+		responser.SendErrorResponse(rw, status)
+		return
+	}
+
+	err := data.ParseJSONRequest(r, &bodyRegistReq)
+
+	if err != nil {
+		status := statustemplate.InternalServerError500()
+		responser.SendErrorResponse(rw, status)
+		return
+	}
+
+	if !data.ValidateRegisterRequest(&bodyRegistReq) {
+		status := statustemplate.BadRequest400()
+		responser.SendErrorResponse(rw, status)
+		return
+	}
+
+	ok, err := dbase.UserExistsByEmail(bodyRegistReq.Email)
+
+	if err != nil && err != sql.ErrNoRows {
+		status := statustemplate.InternalServerError500()
+		responser.SendErrorResponse(rw, status)
+		return
+	}
+
+	switch ok {
+	case false:
+
+		newUser, err := dbase.CreateUser(&bodyRegistReq)
+
+		if err != nil {
+			log.Printf("Error: %s\n", err.Error())
+			responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+			return
+		}
+
+		token, err := auth.GenerateToken(newUser)
+
+		if err != nil {
+			log.Printf("Error: %s\n", err.Error())
+			responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+			return
+		}
+
+		resp := models.NewAuthResponse(&token, newUser)
+		responser.SendJSONResponse(rw, resp, statustemplate.Created201())
+
+	case true:
+		responser.SendErrorResponse(rw, statustemplate.CreatedNewStatus(409, "Conflict"))
 		return
 	}
 
@@ -35,7 +92,6 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 	// - 400 для невалидных данных, 409 для дубликатов, 500 для внутренних ошибок
 	// - Не забудьте установить Content-Type: application/json для ответа
 
-	http.Error(w, "Registration not implemented", http.StatusNotImplemented)
 }
 
 // LoginHandler обрабатывает вход пользователя
@@ -66,6 +122,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 // ProfileHandler возвращает профиль текущего пользователя
 func ProfileHandler(w http.ResponseWriter, r *http.Request) {
+
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -104,66 +161,4 @@ func HealthHandler(w http.ResponseWriter, r *http.Request) {
 		"message": "Service is running",
 	}
 	json.NewEncoder(w).Encode(response)
-}
-
-// sendJSONResponse отправляет JSON ответ (вспомогательная функция)
-func sendJSONResponse(w http.ResponseWriter, data interface{}, statusCode int) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(statusCode)
-	if err := json.NewEncoder(w).Encode(data); err != nil {
-		log.Printf("Error encoding JSON response: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-	}
-}
-
-// sendErrorResponse отправляет JSON ответ с ошибкой (вспомогательная функция)
-func sendErrorResponse(w http.ResponseWriter, message string, statusCode int) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(statusCode)
-	response := map[string]string{"error": message}
-	json.NewEncoder(w).Encode(response)
-}
-
-// parseJSONRequest парсит JSON из тела запроса (вспомогательная функция)
-func parseJSONRequest(r *http.Request, v interface{}) error {
-	if r.Body == nil {
-		return fmt.Errorf("request body is empty")
-	}
-	defer r.Body.Close()
-
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields() // Строгая проверка полей
-
-	return decoder.Decode(v)
-}
-
-// validateRegisterRequest валидирует данные регистрации
-func validateRegisterRequest(req *models.RegisterRequest) error {
-	if req.Email == "" {
-		return fmt.Errorf("email is required")
-	}
-	if req.Username == "" {
-		return fmt.Errorf("username is required")
-	}
-	if req.Password == "" {
-		return fmt.Errorf("password is required")
-	}
-
-	// TODO: Добавьте дополнительные проверки
-	// - Используйте ValidateEmail() и ValidatePassword() из auth.go
-	// - Проверьте длину username (например, минимум 3 символа)
-	// - Проверьте что username содержит только допустимые символы
-
-	return nil
-}
-
-// validateLoginRequest валидирует данные входа
-func validateLoginRequest(req *models.LoginRequest) error {
-	if req.Email == "" {
-		return fmt.Errorf("email is required")
-	}
-	if req.Password == "" {
-		return fmt.Errorf("password is required")
-	}
-	return nil
 }

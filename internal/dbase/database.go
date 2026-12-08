@@ -3,8 +3,11 @@ package dbase
 import (
 	"database/sql"
 	"fmt"
+	"secure-service/internal/auth"
+	"secure-service/internal/dbase/tables"
 	"secure-service/internal/models"
 	"secure-service/internal/othermethods"
+	"time"
 
 	_ "github.com/lib/pq"
 )
@@ -15,6 +18,8 @@ var DB *sql.DB
 // InitDB инициализирует подключение к базе данных
 func InitDB() error {
 
+	var err error
+
 	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
 		othermethods.GetEnv("DB_HOST", "localhost"),
 		othermethods.GetEnv("DB_PORT", "5432"),
@@ -23,20 +28,24 @@ func InitDB() error {
 		othermethods.GetEnv("DB_NAME", "secure_service"),
 	)
 
-	var err error
 	DB, err = sql.Open("postgres", connStr)
+
 	if err != nil {
-		return fmt.Errorf("failed to open database: %v", err)
+		return fmt.Errorf("Failed to open database: %v", err)
 	}
 
 	if err := DB.Ping(); err != nil {
-		return fmt.Errorf("failed to ping database: %v", err)
+		return fmt.Errorf("Failed to ping database: %v", err)
+	}
+
+	if err = tables.CreatePredefinedTables(DB); err != nil {
+		return fmt.Errorf("Error creating predefined tables in the database: %v", err)
 	}
 
 	return nil
+
 }
 
-// CloseDB закрывает соединение с базой данных
 func CloseDB() {
 	if DB != nil {
 		DB.Close()
@@ -44,38 +53,62 @@ func CloseDB() {
 }
 
 // CreateUser создает нового пользователя в базе данных
-func CreateUser(email, username, passwordHash string) (*models.User, error) {
-	// TODO: Реализуйте создание пользователя
-	// КРИТИЧЕСКИ ВАЖНО: Используйте параметризованный запрос для защиты от SQL-инъекций!
-	//
-	// Что нужно сделать:
-	// 1. Создайте SQL запрос с плейсхолдерами $1, $2, $3
-	//    INSERT INTO users (email, username, password_hash) VALUES ($1, $2, $3) RETURNING id, created_at
-	// 2. Выполните запрос с db.QueryRow(query, email, username, passwordHash)
-	// 3. Считайте результат в переменные user.ID и user.CreatedAt
-	// 4. Заполните остальные поля структуры User
-	// 5. Обработайте ошибки
-	//
-	// НИКОГДА не используйте fmt.Sprintf для построения SQL запросов!
+func CreateUser(reqUser *models.RegisterRequest) (*models.User, error) {
 
-	return nil, fmt.Errorf("not implemented - реализуйте создание пользователя")
+	var (
+		id            int
+		email         string
+		username      string
+		password_hash string
+		created_at    time.Time
+	)
+
+	hashPassword, err := auth.HashPassword(reqUser.Password)
+
+	if err != nil {
+		return nil, err
+	}
+
+	db := GetDB()
+
+	row := db.QueryRow(
+		`INSERT INTO users 
+			(email, username, password_hash) 
+		VALUES 
+			($1, $2, $3) 
+		RETURNING 
+			id, email,username,password_hash,created_at`,
+		reqUser.Email,
+		reqUser.Username,
+		hashPassword,
+	)
+
+	err = row.Scan(&id, &email, &username, &password_hash, &created_at)
+
+	user := models.User{
+		ID:           id,
+		Username:     username,
+		Email:        email,
+		PasswordHash: password_hash,
+		CreatedAt:    created_at,
+	}
+
+	return &user, err
+
 }
 
 // GetUserByEmail находит пользователя по email
 func GetUserByEmail(email string) (*models.User, error) {
-	// TODO: Реализуйте поиск пользователя по email
-	// КРИТИЧЕСКИ ВАЖНО: Используйте параметризованный запрос!
-	//
-	// Что нужно сделать:
-	// 1. Создайте SQL запрос с плейсхолдером $1
-	//    SELECT id, email, username, password_hash, created_at FROM users WHERE email = $1
-	// 2. Выполните запрос с db.QueryRow(query, email)
-	// 3. Считайте все поля в структуру User с помощью Scan()
-	// 4. Обработайте случай sql.ErrNoRows (пользователь не найден)
-	//
-	// Подсказка: используйте sql.ErrNoRows для проверки отсутствия результата
 
-	return nil, fmt.Errorf("not implemented - реализуйте поиск пользователя по email")
+	var user models.User
+
+	db := GetDB()
+
+	row := db.QueryRow("SELECT * FROM users WHERE email = $1", email)
+	err := row.Scan(&user)
+
+	return &user, err
+
 }
 
 // GetUserByID находит пользователя по ID
@@ -95,21 +128,19 @@ func GetUserByID(userID int) (*models.User, error) {
 
 // UserExistsByEmail проверяет, существует ли пользователь с данным email
 func UserExistsByEmail(email string) (bool, error) {
-	// TODO: Реализуйте проверку существования пользователя
-	// КРИТИЧЕСКИ ВАЖНО: Используйте параметризованный запрос!
-	//
-	// Что нужно сделать:
-	// 1. Используйте SQL функцию EXISTS для эффективной проверки
-	//    SELECT EXISTS(SELECT 1 FROM users WHERE email = $1)
-	// 2. Результат будет булевым значением
-	// 3. Считайте результат в переменную типа bool
-	//
-	// Это эффективнее чем получать полную запись пользователя
 
-	return false, fmt.Errorf("not implemented - реализуйте проверку существования пользователя")
+	var ok bool
+
+	db := GetDB()
+
+	result := db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE email = $1)", email)
+
+	err := result.Scan(&ok)
+
+	return ok, err
+
 }
 
-// GetDB возвращает подключение к базе данных (для тестирования)
 func GetDB() *sql.DB {
 	return DB
 }
