@@ -158,19 +158,24 @@ func ProfileHandler(rw http.ResponseWriter, r *http.Request) {
 
 // HealthHandler проверяет состояние сервиса
 func HealthHandler(w http.ResponseWriter, r *http.Request) {
-	// Проверяем подключение к БД
+
 	if dbase.DB != nil {
+
 		if err := dbase.DB.Ping(); err != nil {
 			http.Error(w, "Database connection failed", http.StatusServiceUnavailable)
 			return
 		}
+
 	}
 
 	// Возвращаем статус OK
 	w.Header().Set("Content-Type", "application/json")
+
 	response := map[string]string{
 		"status":  "ok",
 		"message": "Service is running",
 	}
+
 	json.NewEncoder(w).Encode(response)
+
 }
