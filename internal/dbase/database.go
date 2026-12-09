@@ -139,17 +139,44 @@ func GetUserByEmail(email string) (*models.User, error) {
 
 // GetUserByID находит пользователя по ID
 func GetUserByID(userID int) (*models.User, error) {
-	// TODO: Реализуйте поиск пользователя по ID
-	// КРИТИЧЕСКИ ВАЖНО: Используйте параметризованный запрос!
-	//
-	// Что нужно сделать:
-	// 1. Создайте SQL запрос для поиска по ID
-	// 2. НЕ включайте password_hash в SELECT (он не нужен для профиля)
-	// 3. Выполните запрос и обработайте результат
-	//
-	// Запрос: SELECT id, email, username, created_at FROM users WHERE id = $1
 
-	return nil, fmt.Errorf("not implemented - реализуйте поиск пользователя по ID")
+	var user models.User
+
+	var (
+		id              int
+		createdAt       time.Time
+		username, email string
+	)
+
+	db := GetDB()
+
+	result := db.QueryRow(
+		`SELECT
+			id,
+			email,
+			username,
+			created_at
+		FROM
+			users
+		WHERE
+			id = $1`,
+		userID,
+	)
+
+	err := result.Scan(
+		&id,
+		&email,
+		&username,
+		&createdAt,
+	)
+
+	user.CreatedAt = createdAt
+	user.Email = email
+	user.ID = id
+	user.Username = username
+
+	return &user, err
+
 }
 
 // UserExistsByEmail проверяет, существует ли пользователь с данным email
@@ -158,7 +185,6 @@ func UserExistsByEmail(email string) (bool, error) {
 	var ok bool
 
 	db := GetDB()
-
 	result := db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE email = $1)", email)
 
 	err := result.Scan(&ok)

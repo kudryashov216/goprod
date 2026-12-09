@@ -1,65 +1,35 @@
 package statustemplate
 
 func InternalServerError500() *Status {
-
-	var status Status
-	status.Status = 500
-	status.Message = "Internal Server Error"
-	return &status
-
+	return CreatedNewStatus(500, "Internal Server Error")
 }
 
 func BadRequest400() *Status {
+	return CreatedNewStatus(400, "Bad Request")
+}
 
-	var status Status
-	status.Status = 400
-	status.Message = "Bad Request"
-	return &status
-
+func Unauthorized401() *Status {
+	return CreatedNewStatus(401, "Unauthorized")
 }
 
 func NotFound404() *Status {
-
-	var status Status
-	status.Status = 404
-	status.Message = "Not Found"
-	return &status
-
+	return CreatedNewStatus(404, "Not Found")
 }
 
 func MethodNotAllowed405() *Status {
-
-	var status Status
-	status.Status = 405
-	status.Message = "Method Not Allowed"
-	return &status
-
+	return CreatedNewStatus(405, "Method Not Allowed")
 }
 
 func OK200() *Status {
-
-	var status Status
-	status.Status = 200
-	status.Message = "OK"
-	return &status
-
+	return CreatedNewStatus(200, "OK")
 }
 
 func Created201() *Status {
-	var status Status
-	status.Status = 201
-	status.Message = "Created"
-	return &status
-
+	return CreatedNewStatus(201, "Created")
 }
 
 func NoContent204() *Status {
-
-	var status Status
-	status.Status = 204
-	status.Message = "No Content"
-	return &status
-
+	return CreatedNewStatus(204, "No Content")
 }
 
 func CreatedNewStatus(codeStatus int, message string) *Status {

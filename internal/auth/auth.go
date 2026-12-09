@@ -1,10 +1,13 @@
 package auth
 
 import (
+	"errors"
 	"fmt"
 	"net/mail"
 	"os"
 	"secure-service/internal/models"
+	"secure-service/internal/othermethods"
+	"secure-service/statustemplate"
 	"strings"
 	"time"
 
@@ -67,20 +70,26 @@ func GenerateToken(user *models.User) (string, error) {
 }
 
 // ValidateToken проверяет и парсит JWT токен
-func ValidateToken(tokenString string) (*models.Claims, error) {
-	// TODO: Реализуйте валидацию JWT токена
-	//
-	// Что нужно сделать:
-	// 1. Создайте пустую структуру claims := &Claims{}
-	// 2. Используйте jwt.ParseWithClaims() для парсинга токена
-	// 3. В keyFunc проверьте, что алгоритм подписи HMAC (*jwt.SigningMethodHMAC)
-	// 4. Верните jwtSecret как ключ для проверки подписи
-	// 5. Проверьте, что токен валиден (token.Valid)
-	// 6. Верните claims и ошибку
-	//
-	// Подсказка: keyFunc - это функция func(token *jwt.Token) (interface{}, error)
+func ValidateToken(tokenStr string) (*models.Claims, error) {
 
-	return nil, fmt.Errorf("not implemented - реализуйте валидацию JWT токена")
+	var claims models.Claims
+
+	token, err := jwt.ParseWithClaims(tokenStr, &claims, func(t *jwt.Token) (any, error) {
+
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method")
+		}
+
+		return []byte(othermethods.GetEnv("JWT_SECRET", "")), nil
+
+	})
+
+	if err != nil || !token.Valid {
+		return nil, errors.New(statustemplate.Unauthorized401().Message)
+	}
+
+	return &claims, nil
+
 }
 
 // ValidatePassword проверяет требования к паролю

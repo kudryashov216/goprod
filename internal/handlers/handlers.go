@@ -10,6 +10,7 @@ import (
 	"secure-service/internal/dbase"
 	"secure-service/internal/handlers/responser"
 	"secure-service/internal/models"
+	"secure-service/middleware"
 	"secure-service/statustemplate"
 )
 
@@ -137,20 +138,22 @@ func ProfileHandler(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: Реализуйте получение профиля пользователя
-	//
-	// Пошаговый план:
-	// 1. Получите ID пользователя из контекста с помощью GetUserIDFromContext()
-	// 2. Загрузите данные пользователя из БД с помощью GetUserByID()
-	// 3. Верните данные пользователя в JSON формате
-	//
-	// Примечания:
-	// - Этот обработчик вызывается только после AuthMiddleware
-	// - Контекст уже должен содержать userID
-	// - Если пользователь не найден - верните 404
-	// - Не включайте password_hash в ответ
+	id, ok := middleware.GetUserIDFromContext(r)
 
-	http.Error(rw, "Profile not implemented", http.StatusNotImplemented)
+	if !ok {
+		responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+		return
+	}
+
+	user, err := dbase.GetUserByID(id)
+
+	if err != nil {
+		responser.SendErrorResponse(rw, statustemplate.NotFound404())
+		return
+	}
+
+	responser.SendJSONResponse(rw, user, statustemplate.OK200())
+
 }
 
 // HealthHandler проверяет состояние сервиса
