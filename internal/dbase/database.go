@@ -7,7 +7,6 @@ import (
 	"secure-service/internal/dbase/tables"
 	"secure-service/internal/models"
 	"secure-service/internal/othermethods"
-	"time"
 
 	_ "github.com/lib/pq"
 )
@@ -55,14 +54,6 @@ func CloseDB() {
 // CreateUser создает нового пользователя в базе данных
 func CreateUser(reqUser *models.RegisterRequest) (*models.User, error) {
 
-	var (
-		id            int
-		email         string
-		username      string
-		password_hash string
-		created_at    time.Time
-	)
-
 	hashPassword, err := auth.HashPassword(reqUser.Password)
 
 	if err != nil {
@@ -83,15 +74,9 @@ func CreateUser(reqUser *models.RegisterRequest) (*models.User, error) {
 		hashPassword,
 	)
 
-	err = row.Scan(&id, &email, &username, &password_hash, &created_at)
+	user := models.User{}
 
-	user := models.User{
-		ID:           id,
-		Username:     username,
-		Email:        email,
-		PasswordHash: password_hash,
-		CreatedAt:    created_at,
-	}
+	err = row.Scan(&user.ID, &user.Email, &user.Username, &user.PasswordHash, &user.CreatedAt)
 
 	return &user, err
 
@@ -99,12 +84,6 @@ func CreateUser(reqUser *models.RegisterRequest) (*models.User, error) {
 
 // GetUserByEmail находит пользователя по email
 func GetUserByEmail(email string) (*models.User, error) {
-
-	var (
-		id                 int
-		username, password string
-		createdAt          time.Time
-	)
 
 	db := GetDB()
 
@@ -117,21 +96,15 @@ func GetUserByEmail(email string) (*models.User, error) {
 		email,
 	)
 
-	err := row.Scan(
-		&id,
-		&username,
-		&email,
-		&password,
-		&createdAt,
-	)
+	user := models.User{}
 
-	user := models.User{
-		ID:           id,
-		Email:        email,
-		Username:     username,
-		PasswordHash: password,
-		CreatedAt:    createdAt,
-	}
+	err := row.Scan(
+		&user.ID,
+		&user.Email,
+		&user.Username,
+		&user.PasswordHash,
+		&user.CreatedAt,
+	)
 
 	return &user, err
 
@@ -141,12 +114,6 @@ func GetUserByEmail(email string) (*models.User, error) {
 func GetUserByID(userID int) (*models.User, error) {
 
 	var user models.User
-
-	var (
-		id              int
-		createdAt       time.Time
-		username, email string
-	)
 
 	db := GetDB()
 
@@ -164,16 +131,11 @@ func GetUserByID(userID int) (*models.User, error) {
 	)
 
 	err := result.Scan(
-		&id,
-		&email,
-		&username,
-		&createdAt,
+		&user.ID,
+		&user.Email,
+		&user.Username,
+		&user.CreatedAt,
 	)
-
-	user.CreatedAt = createdAt
-	user.Email = email
-	user.ID = id
-	user.Username = username
 
 	return &user, err
 
