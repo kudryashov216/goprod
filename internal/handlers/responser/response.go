@@ -26,7 +26,14 @@ func SendJSONResponse(rw http.ResponseWriter, data any, status *statustemplate.S
 func SendErrorResponse(rw http.ResponseWriter, status *statustemplate.Status) {
 
 	setHeaders(rw, status)
-	json.NewEncoder(rw).Encode(status)
+
+	type ErrorHTTP struct {
+		Error string
+	}
+
+	errorHTTP := ErrorHTTP{Error: status.Message}
+
+	json.NewEncoder(rw).Encode(errorHTTP)
 
 }
 

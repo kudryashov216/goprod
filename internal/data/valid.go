@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"secure-service/internal/auth"
 	"secure-service/internal/models"
-	"strings"
 )
 
 func ValidateRegisterRequest(inputData *models.RegisterRequest) bool {
@@ -17,7 +16,7 @@ func ValidateRegisterRequest(inputData *models.RegisterRequest) bool {
 		return false
 	}
 
-	if strings.TrimSpace(inputData.Username) == "" {
+	if !auth.ValidateUsername(inputData.Username) {
 		return false
 	}
 

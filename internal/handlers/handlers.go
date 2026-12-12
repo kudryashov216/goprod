@@ -29,7 +29,7 @@ func RegisterHandler(rw http.ResponseWriter, r *http.Request) {
 	err := data.ParseJSONRequest(r, &bodyRegistReq)
 
 	if err != nil {
-		status := statustemplate.InternalServerError500()
+		status := statustemplate.BadRequest400()
 		responser.SendErrorResponse(rw, status)
 		return
 	}
@@ -53,9 +53,9 @@ func RegisterHandler(rw http.ResponseWriter, r *http.Request) {
 
 		newUser, err := dbase.CreateUser(&bodyRegistReq)
 
-		if err != nil {
+		if dbase.IsUniqueViolation(err) {
 			log.Printf("Error: %s\n", err.Error())
-			responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+			responser.SendErrorResponse(rw, statustemplate.CreatedNewStatus(409, "Conflict"))
 			return
 		}
 
@@ -77,7 +77,6 @@ func RegisterHandler(rw http.ResponseWriter, r *http.Request) {
 
 }
 
-// LoginHandler обрабатывает вход пользователя
 func LoginHandler(rw http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPost {
@@ -91,7 +90,7 @@ func LoginHandler(rw http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		log.Printf("%s\n", err.Error())
-		responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+		responser.SendErrorResponse(rw, statustemplate.BadRequest400())
 		return
 	}
 
@@ -107,7 +106,7 @@ func LoginHandler(rw http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		log.Printf("%s\n", err.Error())
-		responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+		responser.SendErrorResponse(rw, statustemplate.CreatedNewStatus(401, "Invalid email or password"))
 		return
 	}
 
@@ -130,7 +129,6 @@ func LoginHandler(rw http.ResponseWriter, r *http.Request) {
 
 }
 
-// ProfileHandler возвращает профиль текущего пользователя
 func ProfileHandler(rw http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodGet {
@@ -156,7 +154,6 @@ func ProfileHandler(rw http.ResponseWriter, r *http.Request) {
 
 }
 
-// HealthHandler проверяет состояние сервиса
 func HealthHandler(w http.ResponseWriter, r *http.Request) {
 
 	if dbase.DB != nil {
@@ -168,7 +165,6 @@ func HealthHandler(w http.ResponseWriter, r *http.Request) {
 
 	}
 
-	// Возвращаем статус OK
 	w.Header().Set("Content-Type", "application/json")
 
 	response := map[string]string{

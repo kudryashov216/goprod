@@ -9,7 +9,6 @@ import (
 	"strings"
 )
 
-// AuthMiddleware проверяет JWT токен и устанавливает контекст пользователя
 func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -21,7 +20,7 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
+		tokenStr := strings.TrimPrefix(authHeader, "Bearer")
 
 		claims, err := auth.ValidateToken(tokenStr)
 
@@ -38,7 +37,6 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 
 }
 
-// GetUserIDFromContext извлекает ID пользователя из контекста
 func GetUserIDFromContext(r *http.Request) (int, bool) {
 
 	id, ok := r.Context().Value("userID").(int)

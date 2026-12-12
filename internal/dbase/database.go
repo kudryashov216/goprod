@@ -2,19 +2,19 @@ package dbase
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"secure-service/internal/auth"
 	"secure-service/internal/dbase/tables"
 	"secure-service/internal/models"
 	"secure-service/internal/othermethods"
 
+	"github.com/lib/pq"
 	_ "github.com/lib/pq"
 )
 
-// Глобальная переменная для подключения к БД
 var DB *sql.DB
 
-// InitDB инициализирует подключение к базе данных
 func InitDB() error {
 
 	var err error
@@ -51,7 +51,6 @@ func CloseDB() {
 	}
 }
 
-// CreateUser создает нового пользователя в базе данных
 func CreateUser(reqUser *models.RegisterRequest) (*models.User, error) {
 
 	hashPassword, err := auth.HashPassword(reqUser.Password)
@@ -82,7 +81,6 @@ func CreateUser(reqUser *models.RegisterRequest) (*models.User, error) {
 
 }
 
-// GetUserByEmail находит пользователя по email
 func GetUserByEmail(email string) (*models.User, error) {
 
 	db := GetDB()
@@ -110,7 +108,6 @@ func GetUserByEmail(email string) (*models.User, error) {
 
 }
 
-// GetUserByID находит пользователя по ID
 func GetUserByID(userID int) (*models.User, error) {
 
 	var user models.User
@@ -141,7 +138,6 @@ func GetUserByID(userID int) (*models.User, error) {
 
 }
 
-// UserExistsByEmail проверяет, существует ли пользователь с данным email
 func UserExistsByEmail(email string) (bool, error) {
 
 	var ok bool
@@ -157,4 +153,16 @@ func UserExistsByEmail(email string) (bool, error) {
 
 func GetDB() *sql.DB {
 	return DB
+}
+
+func IsUniqueViolation(err error) bool {
+
+	var pqErr *pq.Error
+
+	if errors.As(err, &pqErr) {
+		return pqErr.Code == "23505"
+	}
+
+	return false
+
 }

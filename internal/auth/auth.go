@@ -11,10 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
-	// TODO: Добавьте необходимые импорты:
-	// "time"
 	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
 )
 
 var jwtSecret []byte
@@ -29,7 +27,6 @@ func InitAuth() {
 
 }
 
-// HashPassword хеширует пароль с использованием bcrypt
 func HashPassword(password string) (string, error) {
 
 	resultBytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
@@ -38,7 +35,6 @@ func HashPassword(password string) (string, error) {
 
 }
 
-// CheckPassword проверяет пароль против хеша
 func CheckPassword(password, hash string) bool {
 
 	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
@@ -50,7 +46,6 @@ func CheckPassword(password, hash string) bool {
 	return true
 }
 
-// GenerateToken создает JWT токен для пользователя
 func GenerateToken(user *models.User) (string, error) {
 
 	claims := models.Claims{
@@ -69,7 +64,6 @@ func GenerateToken(user *models.User) (string, error) {
 
 }
 
-// ValidateToken проверяет и парсит JWT токен
 func ValidateToken(tokenStr string) (*models.Claims, error) {
 
 	var claims models.Claims
@@ -92,18 +86,11 @@ func ValidateToken(tokenStr string) (*models.Claims, error) {
 
 }
 
-// ValidatePassword проверяет требования к паролю
 func ValidatePassword(password string, lengthPassword int) error {
 
 	if len(password) < lengthPassword {
 		return fmt.Errorf("password must be at least 8 characters long")
 	}
-
-	// TODO: Добавьте дополнительные проверки если необходимо
-	// Идеи для улучшения:
-	// - проверка наличия цифр
-	// - проверка наличия заглавных букв
-	// - проверка наличие специальных символов
 
 	return nil
 }
@@ -130,6 +117,41 @@ func ValidateEmail(email string) bool {
 
 	if !strings.Contains(host, ".") {
 		return false
+	}
+
+	return true
+
+}
+
+func ValidateUsername(username string) bool {
+
+	lengthUsername := len(username)
+
+	if lengthUsername < 2 || lengthUsername > 30 {
+		return false
+	}
+
+	for _, runeChar := range username {
+
+		char := byte(runeChar)
+
+		switch char {
+		case 0b00100000:
+			return false
+		case 0b00001010:
+			return false
+		case 0b00001101:
+			return false
+		case 0b00100111:
+			return false
+		case 0b00100010:
+			return false
+		case 0b00111011:
+			return false
+		case 0b00101101:
+			return false
+		}
+
 	}
 
 	return true
