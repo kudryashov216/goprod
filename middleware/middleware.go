@@ -9,6 +9,12 @@ import (
 	"strings"
 )
 
+type ctxKey int
+
+const (
+	userIDKey ctxKey = iota
+)
+
 func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -20,7 +26,7 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		tokenStr := strings.TrimPrefix(authHeader, "Bearer")
+		tokenStr := strings.TrimPrefix(strings.TrimSpace(authHeader), "Bearer")
 
 		claims, err := auth.ValidateToken(tokenStr)
 
@@ -29,7 +35,7 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), "userID", claims.UserID)
+		ctx := context.WithValue(r.Context(), userIDKey, claims.UserID)
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 
@@ -39,7 +45,8 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 
 func GetUserIDFromContext(r *http.Request) (int, bool) {
 
-	id, ok := r.Context().Value("userID").(int)
+	id, ok := r.Context().Value(userIDKey).(int)
 
 	return id, ok
+
 }

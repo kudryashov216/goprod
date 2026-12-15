@@ -57,6 +57,10 @@ func RegisterHandler(rw http.ResponseWriter, r *http.Request) {
 			log.Printf("Error: %s\n", err.Error())
 			responser.SendErrorResponse(rw, statustemplate.CreatedNewStatus(409, "Conflict"))
 			return
+		} else if err != nil {
+			log.Printf("Error: %s\n", err.Error())
+			responser.SendErrorResponse(rw, statustemplate.InternalServerError500())
+			return
 		}
 
 		token, err := auth.GenerateToken(newUser)

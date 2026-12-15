@@ -2,7 +2,9 @@ package data
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 )
 
@@ -16,6 +18,16 @@ func ParseJSONRequest(r *http.Request, v any) error {
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
 
-	return decoder.Decode(v)
+	if err := decoder.Decode(v); err != nil {
+		return nil
+	}
+
+	var leftover struct{}
+
+	if err := decoder.Decode(&leftover); err != io.EOF {
+		return errors.New("trailing data after JSON")
+	}
+
+	return nil
 
 }

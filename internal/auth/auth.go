@@ -17,6 +17,8 @@ import (
 
 var jwtSecret []byte
 
+const whitelist = "1234567890-_qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM"
+
 func InitAuth() {
 
 	jwtSecret = []byte(os.Getenv("JWT_SECRET"))
@@ -127,28 +129,13 @@ func ValidateUsername(username string) bool {
 
 	lengthUsername := len(username)
 
-	if lengthUsername < 2 || lengthUsername > 30 {
+	if lengthUsername < 3 || lengthUsername > 30 {
 		return false
 	}
 
 	for _, runeChar := range username {
 
-		char := byte(runeChar)
-
-		switch char {
-		case 0b00100000:
-			return false
-		case 0b00001010:
-			return false
-		case 0b00001101:
-			return false
-		case 0b00100111:
-			return false
-		case 0b00100010:
-			return false
-		case 0b00111011:
-			return false
-		case 0b00101101:
+		if !strings.ContainsRune(whitelist, runeChar) {
 			return false
 		}
 
