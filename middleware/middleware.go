@@ -21,22 +21,26 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 
 		authHeader := r.Header.Get("Authorization")
 
-		if !strings.HasPrefix(authHeader, "Bearer") {
+		if !strings.HasPrefix(authHeader, "Bearer ") {
 			responser.SendErrorResponse(w, statustemplate.Unauthorized401())
 			return
 		}
 
-		tokenStr := strings.TrimPrefix(strings.TrimSpace(authHeader), "Bearer")
+		tokenStr := strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+
+		if tokenStr == "" {
+			responser.SendErrorResponse(w, statustemplate.Unauthorized401())
+			return
+		}
 
 		claims, err := auth.ValidateToken(tokenStr)
 
-		if err != nil && err.Error() == statustemplate.Unauthorized401().Message {
+		if err != nil {
 			responser.SendErrorResponse(w, statustemplate.Unauthorized401())
 			return
 		}
 
 		ctx := context.WithValue(r.Context(), userIDKey, claims.UserID)
-
 		next.ServeHTTP(w, r.WithContext(ctx))
 
 	}

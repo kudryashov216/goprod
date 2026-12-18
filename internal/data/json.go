@@ -19,7 +19,7 @@ func ParseJSONRequest(r *http.Request, v any) error {
 	decoder.DisallowUnknownFields()
 
 	if err := decoder.Decode(v); err != nil {
-		return nil
+		return fmt.Errorf("invalid request body: %w", err)
 	}
 
 	var leftover struct{}
